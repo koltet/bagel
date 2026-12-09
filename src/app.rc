@@ -3,8 +3,8 @@
 
 // Version info (product name and version shown in the exe's properties). Bump both versions per release.
 1 VERSIONINFO
-FILEVERSION 1,2,0,0
-PRODUCTVERSION 1,2,0,0
+FILEVERSION 1,2,1,0
+PRODUCTVERSION 1,2,1,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -14,12 +14,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "koltet"
             VALUE "FileDescription", "Bagel music player"
-            VALUE "FileVersion", "1.2.0"
+            VALUE "FileVersion", "1.2.1"
             VALUE "InternalName", "bagel"
             VALUE "LegalCopyright", "Copyright (c) 2026 koltet. MIT License."
             VALUE "OriginalFilename", "bagel.exe"
             VALUE "ProductName", "Bagel"
-            VALUE "ProductVersion", "1.2.0"
+            VALUE "ProductVersion", "1.2.1"
         END
     END
     BLOCK "VarFileInfo"

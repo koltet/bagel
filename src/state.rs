@@ -74,7 +74,7 @@ pub const WM_APP_THUMB: u32 = WM_APP + 5;     // lParam = Box<ThumbResult>
 pub const WM_APP_UPDATE: u32 = WM_APP + 6;    // lParam = Box<WS> latest tag ("" = check failed)
 
 pub static APP_NAME: &[u16] = w!("Bagel");
-pub const VERSION_TAG: &str = "v1.2.0";   // keep in step with app.rc's VERSIONINFO and Cargo.toml (release tags are v<version>)
+pub const VERSION_TAG: &str = "v1.2.1";   // keep in step with app.rc's VERSIONINFO and Cargo.toml (release tags are v<version>)
 pub const SEEK_RANGE: i32 = 10000;
 
 // AMOLED palette: pure black background, near-black surfaces
