@@ -64,4 +64,4 @@ The only network access is **Settings → Check for updates**, which asks github
 
 ---
 
-> **Made entirely with [Claude](https://claude.ai).** Every line of code, the build script and this README were written by Claude (Anthropic's AI) through [Claude Code](https://claude.com/claude-code), directed by [koltet](https://github.com/koltet).
+> **Made entirely with [Claude](https://claude.ai).** Every line of code, the build script and this README were written by Claude through [Claude Code](https://claude.com/claude-code), directed by [koltet](https://github.com/koltet).
