@@ -1,0 +1,29 @@
+1 ICON "app.ico"
+1 24 "app.manifest"
+
+// Version info (product name and version shown in the exe's properties). Bump both versions per release.
+1 VERSIONINFO
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "koltet"
+            VALUE "FileDescription", "Bagel music player"
+            VALUE "FileVersion", "1.1.0"
+            VALUE "InternalName", "bagel"
+            VALUE "LegalCopyright", "Copyright (c) 2026 koltet. MIT License."
+            VALUE "OriginalFilename", "bagel.exe"
+            VALUE "ProductName", "Bagel"
+            VALUE "ProductVersion", "1.1.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

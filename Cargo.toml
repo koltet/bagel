@@ -1,0 +1,27 @@
+[package]
+name = "bagel"
+version = "1.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+build = "build.rs"
+
+# No dependencies, by design: the Win32 / COM / GDI+ / WinHTTP bindings Bagel needs are declared by
+# hand in src/sys.rs, and the program is no_std (alloc only) on top of the system C runtime, like the
+# C++ version was. See CLAUDE.md.
+[dependencies]
+
+[features]
+selftest = []   # build.ps1 -test: the exe runs the self-checks and exits with the number that failed
+
+[profile.release]
+panic = "abort"
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+debug = false
+incremental = false
+
+[profile.dev]
+panic = "abort"

@@ -1,0 +1,3 @@
+# Bagel links against the system UCRT through LLVM-MinGW (the same toolchain the C++ version used).
+[build]
+target = "x86_64-pc-windows-gnullvm"
