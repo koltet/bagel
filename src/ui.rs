@@ -807,7 +807,7 @@ pub unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
             }
             return 0;
         }
-        WM_PAINT => {   // rounded frame around the search edit, with a magnifier glyph
+        WM_PAINT => {   // square frame around the search edit, with a magnifier glyph
             let mut ps: PAINTSTRUCT = core::mem::zeroed();
             let dc = BeginPaint(hwnd, &mut ps);
             if G_FULL_VIEW { paint_full_view(dc); }   // or, in the full view, the big cover, title and artist
