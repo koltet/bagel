@@ -369,7 +369,6 @@ unsafe fn scroll_list_to(pos: i32) {   // scroll units: rows in the song list, p
     }
 }
 
-static mut SB_HOT: bool = false;
 static mut SB_DRAGGING: bool = false;
 static mut SB_GRAB: i32 = 0;   // where on the thumb the mouse grabbed it
 pub unsafe extern "system" fn scroll_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
@@ -382,11 +381,9 @@ pub unsafe extern "system" fn scroll_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             fill_solid(dc, &r, BG);
             let g = get_scroll_geo();
             if g.show {
-                let lit = SB_HOT || SB_DRAGGING;
-                let w = if lit { s(5) } else { s(3) };
+                let w = s(3);   // same look while hovered or dragged (by request)
                 let x = r.right - s(2) - w;   // hugs the window's edge
-                let c = if lit { DIM } else { TRACK };
-                box_fill(dc, &rc(x, g.y, x + w, g.y + g.h), c, c);
+                box_fill(dc, &rc(x, g.y, x + w, g.y + g.h), TRACK, TRACK);
             }
             EndPaint(h, &ps);
             return 0;
@@ -400,12 +397,6 @@ pub unsafe extern "system" fn scroll_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
                 SB_DRAGGING = true;
                 SetCapture(h);
             }   // and apply the position straight away
-            if !SB_HOT {
-                SB_HOT = true;
-                let mut t = TRACKMOUSEEVENT { cbSize: core::mem::size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: h, dwHoverTime: 0 };
-                TrackMouseEvent(&mut t);
-                InvalidateRect(h, null(), 0);
-            }
             if SB_DRAGGING {
                 let g = get_scroll_geo();
                 if g.show && g.track > g.h { scroll_list_to(MulDiv(get_y_lparam(lp) - SB_GRAB - g.pad, g.range, g.track - g.h)); }
@@ -413,11 +404,10 @@ pub unsafe extern "system" fn scroll_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPA
             return 0;
         }
         WM_LBUTTONUP => {
-            if SB_DRAGGING { SB_DRAGGING = false; ReleaseCapture(); InvalidateRect(h, null(), 0); }
+            if SB_DRAGGING { SB_DRAGGING = false; ReleaseCapture(); }
             return 0;
         }
         WM_CAPTURECHANGED => { SB_DRAGGING = false; return 0 }
-        WM_MOUSELEAVE => { SB_HOT = false; InvalidateRect(h, null(), 0); return 0 }
         WM_MOUSEWHEEL => return SendMessageW(G_LIST, msg, wp, lp),
         _ => {}
     }
