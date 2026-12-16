@@ -171,5 +171,13 @@ pub unsafe fn self_test() -> i32 {
         }
         check(ok);
     }
+    {   // taking the year out of an ID3v2.4 tag keeps the other frames, their order and the tag's size
+        let tag = b"ID3\x04\0\0\0\0\0\x2ETIT2\0\0\0\x02\0\0\x03aTDRC\0\0\0\x05\0\0\x032012TALB\0\0\0\x02\0\0\x03b\0\0\0\0\0\0\0";
+        let want = b"ID3\x04\0\0\0\0\0\x2ETIT2\0\0\0\x02\0\0\x03aTALB\0\0\0\x02\0\0\x03b";
+        let got = crate::tags::id3_without_year(tag);
+        check(got.as_ref().is_some_and(|g| g.len() == tag.len() && g.starts_with(want) && g[want.len()..].iter().all(|&b| b == 0)));
+        check(crate::tags::id3_without_year(&got.unwrap_or_default()).is_none());   // no year left to take
+        check(crate::tags::id3_without_year(&tag[..36]).is_none());                 // a frame cut short
+    }
     failed
 }

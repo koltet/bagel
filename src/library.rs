@@ -51,13 +51,14 @@ pub struct Library {
     str_blocks: Vec<(*mut u16, usize)>,
     str_next: *mut u16,
     str_left: usize,
+    edited: Vec<WS>,               // tag text read again after an edit (UI thread only)
 }
 unsafe impl Send for Library {}
 
 impl Library {
     pub fn new() -> Library {
         Library { pool: Vec::new(), tracks: Vec::new(), meta: null_mut(), meta_len: 0, meta_done: AtomicU32::new(0),
-                  refs: AtomicI32::new(1), gen: 0, str_blocks: Vec::new(), str_next: null_mut(), str_left: 0 }
+                  refs: AtomicI32::new(1), gen: 0, str_blocks: Vec::new(), str_next: null_mut(), str_left: 0, edited: Vec::new() }
     }
     unsafe fn alloc_str(&mut self, n: usize) -> *mut u16 {
         if n > self.str_left {
@@ -165,7 +166,8 @@ impl Interner {
     }
 }
 
-unsafe fn read_meta(path: *const u16, m: &mut Meta, ip: &mut Interner) {
+// `store` keeps a copy of a string for the library's lifetime.
+unsafe fn read_meta(path: *const u16, m: &mut Meta, store: &mut dyn FnMut(*const u16) -> *const u16) {
     let mut ps: *mut c_void = null_mut();
     if !succeeded(SHGetPropertyStoreFromParsingName(path, null_mut(), GPS_DEFAULT, &IID_IPROPERTY_STORE, &mut ps)) { return }
     let mut v = PROPVARIANT::default();
@@ -173,7 +175,7 @@ unsafe fn read_meta(path: *const u16, m: &mut Meta, ip: &mut Interner) {
         let mut v = PROPVARIANT::default();
         if succeeded(ps_get_value(ps, key, &mut v)) && v.vt != VT_EMPTY {
             let mut s: *mut u16 = null_mut();   // joins multi-value fields (several artists) with "; "
-            if succeeded(PropVariantToStringAlloc(&v, &mut s)) { *out = ip.add(s); CoTaskMemFree(s as *mut c_void); }
+            if succeeded(PropVariantToStringAlloc(&v, &mut s)) { *out = store(s); CoTaskMemFree(s as *mut c_void); }
         }
         PropVariantClear(&mut v);
     };
@@ -196,6 +198,15 @@ unsafe fn read_meta(path: *const u16, m: &mut Meta, ip: &mut Interner) {
     }
     PropVariantClear(&mut v);
     com_release(ps);
+}
+
+// Reads one track's tags again after they were edited (UI thread). Entries below meta_done are the UI
+// thread's to change; a later one is still to be read by the scan thread.
+pub unsafe fn reread_meta(i: u32) {
+    if meta_of(i).is_none() { return }
+    let mut m = Meta::NONE;
+    read_meta(path(i), &mut m, &mut |s| { (*G_LIB).edited.push(WS::from_ptr(s)); (*G_LIB).edited.last().unwrap().ptr() });
+    *(*G_LIB).meta.add(i as usize) = m;
 }
 
 pub struct ScanJob {
@@ -323,7 +334,7 @@ pub unsafe extern "system" fn scan_thread(param: *mut c_void) -> u32 {
     let mut i = 0usize;
     while i < n && job.gen == SCAN_GEN.load(Ordering::Relaxed) {
         let mut m = Meta::NONE;
-        read_meta((*lib).path(i as u32), &mut m, &mut ip);
+        read_meta((*lib).path(i as u32), &mut m, &mut |s| ip.add(s));
         *(*lib).meta.add(i) = m;
         (*lib).meta_done.store(i as u32 + 1, Ordering::Release);
         if (i + 1) % 64 == 0 || i + 1 == n { PostMessageW(job.hwnd, WM_APP_META, job.gen as u32 as usize, (i + 1) as isize); }

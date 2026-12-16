@@ -175,6 +175,9 @@ pub static PKEY_MEDIA_YEAR: PROPERTYKEY = pkey(MUSIC.0, MUSIC.1, MUSIC.2, MUSIC.
 pub static PKEY_MUSIC_ALBUM_ARTIST: PROPERTYKEY = pkey(MUSIC.0, MUSIC.1, MUSIC.2, MUSIC.3, 13);
 pub static PKEY_MUSIC_ALBUM_TITLE: PROPERTYKEY = pkey(MUSIC.0, MUSIC.1, MUSIC.2, MUSIC.3, 4);
 pub static PKEY_MUSIC_ARTIST: PROPERTYKEY = pkey(MUSIC.0, MUSIC.1, MUSIC.2, MUSIC.3, 2);
+pub static PKEY_MUSIC_GENRE: PROPERTYKEY = pkey(MUSIC.0, MUSIC.1, MUSIC.2, MUSIC.3, 11);
+pub static PKEY_MUSIC_PART_OF_SET: PROPERTYKEY = pkey(MUSIC.0, MUSIC.1, MUSIC.2, MUSIC.3, 37);
+pub static PKEY_COMMENT: PROPERTYKEY = pkey(0xf29f85e0, 0x4ff9, 0x1068, [0xab, 0x91, 0x08, 0x00, 0x2b, 0x27, 0xb3, 0xd9], 6);
 pub static PKEY_MUSIC_TRACK_NUMBER: PROPERTYKEY = pkey(MUSIC.0, MUSIC.1, MUSIC.2, MUSIC.3, 7);
 
 // ---- constants ----
@@ -226,13 +229,17 @@ pub const WS_CHILD: u32 = 0x4000_0000;
 pub const WS_VISIBLE: u32 = 0x1000_0000;
 pub const WS_TABSTOP: u32 = 0x0001_0000;
 pub const WS_POPUP: u32 = 0x8000_0000;
+pub const WS_CAPTION: u32 = 0x00C0_0000;
+pub const WS_SYSMENU: u32 = 0x0008_0000;
 pub const WS_OVERLAPPEDWINDOW: u32 = 0x00CF_0000;
 pub const WS_CLIPCHILDREN: u32 = 0x0200_0000;
+pub const WS_EX_DLGMODALFRAME: u32 = 0x1;
 pub const WS_EX_TOOLWINDOW: u32 = 0x80;
 pub const WS_EX_TOPMOST: u32 = 0x8;
 pub const WS_EX_NOACTIVATE: u32 = 0x0800_0000;
 pub const WS_EX_CONTROLPARENT: u32 = 0x0001_0000;
 pub const ES_AUTOHSCROLL: u32 = 0x80;
+pub const ES_NUMBER: u32 = 0x2000;
 pub const SS_LEFT: u32 = 0;
 pub const SS_RIGHT: u32 = 2;
 pub const SS_OWNERDRAW: u32 = 0xD;
@@ -284,6 +291,8 @@ pub const FW_NORMAL: i32 = 400;
 pub const FW_BOLD: i32 = 700;
 pub const ODT_BUTTON: u32 = 4;
 pub const ODS_SELECTED: u32 = 1;
+pub const ODS_FOCUS: u32 = 0x10;
+pub const GWLP_ID: i32 = -12;
 pub const MB_YESNO: u32 = 0x4;
 pub const MB_ICONERROR: u32 = 0x10;
 pub const MB_ICONQUESTION: u32 = 0x20;
@@ -342,9 +351,12 @@ pub const FOS_PATHMUSTEXIST: u32 = 0x800;
 pub const SIGDN_FILESYSPATH: u32 = 0x8005_8000;
 pub const SIIGBF_THUMBNAILONLY: u32 = 0x8;
 pub const GPS_DEFAULT: u32 = 0;
+pub const GPS_READWRITE: u32 = 2;
 pub const VT_EMPTY: u16 = 0;
 pub const VT_UI4: u16 = 19;
 pub const VT_UI8: u16 = 21;
+pub const VT_LPWSTR: u16 = 31;
+pub const VT_VECTOR: u16 = 0x1000;
 pub const GENERIC_READ: u32 = 0x8000_0000;
 pub const GENERIC_WRITE: u32 = 0x4000_0000;
 pub const FILE_SHARE_READ: u32 = 1;
@@ -515,6 +527,7 @@ extern "system" {
     pub fn AcquireSRWLockExclusive(l: *mut SRWLOCK);
     pub fn ReleaseSRWLockExclusive(l: *mut SRWLOCK);
     pub fn GetTickCount64() -> u64;
+    pub fn Sleep(ms: u32);
     pub fn FindFirstFileExW(name: *const u16, level: i32, data: *mut WIN32_FIND_DATAW, op: i32, filter: *mut c_void, flags: u32) -> HANDLE;
     pub fn FindNextFileW(h: HANDLE, data: *mut WIN32_FIND_DATAW) -> BOOL;
     pub fn FindClose(h: HANDLE) -> BOOL;
@@ -550,6 +563,8 @@ extern "system" {
     pub fn UpdateWindow(h: HWND) -> BOOL;
     pub fn SetFocus(h: HWND) -> HWND;
     pub fn GetFocus() -> HWND;
+    pub fn EnableWindow(h: HWND, on: BOOL) -> BOOL;
+    pub fn GetWindowLongPtrW(h: HWND, i: i32) -> isize;
     pub fn GetMessageW(msg: *mut MSG, h: HWND, min: u32, max: u32) -> BOOL;
     pub fn TranslateMessage(msg: *const MSG) -> BOOL;
     pub fn DispatchMessageW(msg: *const MSG) -> LRESULT;
@@ -771,6 +786,7 @@ pub unsafe fn com_release(obj: *mut c_void) -> u32 { com_call!(obj, 2, () -> u32
 
 // IMFMediaEngine
 pub unsafe fn me_set_source(e: *mut c_void, url: BSTR) -> HRESULT { com_call!(e, 6, (BSTR) -> HRESULT, url) }
+pub unsafe fn me_load(e: *mut c_void) -> HRESULT { com_call!(e, 12, () -> HRESULT) }
 pub unsafe fn me_is_seeking(e: *mut c_void) -> bool { com_call!(e, 15, () -> BOOL) != 0 }
 pub unsafe fn me_get_current_time(e: *mut c_void) -> f64 { com_call!(e, 16, () -> f64) }
 pub unsafe fn me_set_current_time(e: *mut c_void, t: f64) -> HRESULT { com_call!(e, 17, (f64) -> HRESULT, t) }
@@ -789,6 +805,10 @@ pub unsafe fn mecf_create_instance(f: *mut c_void, flags: u32, attr: *mut c_void
 pub unsafe fn attr_set_uint32(a: *mut c_void, key: *const GUID, v: u32) -> HRESULT { com_call!(a, 21, (*const GUID, u32) -> HRESULT, key, v) }
 pub unsafe fn attr_set_unknown(a: *mut c_void, key: *const GUID, v: *mut c_void) -> HRESULT { com_call!(a, 27, (*const GUID, *mut c_void) -> HRESULT, key, v) }
 // IPropertyStore
+pub unsafe fn ps_set_value(p: *mut c_void, key: *const PROPERTYKEY, v: *const PROPVARIANT) -> HRESULT {
+    com_call!(p, 6, (*const PROPERTYKEY, *const PROPVARIANT) -> HRESULT, key, v)
+}
+pub unsafe fn ps_commit(p: *mut c_void) -> HRESULT { com_call!(p, 7, () -> HRESULT) }
 pub unsafe fn ps_get_value(p: *mut c_void, key: *const PROPERTYKEY, v: *mut PROPVARIANT) -> HRESULT {
     com_call!(p, 5, (*const PROPERTYKEY, *mut PROPVARIANT) -> HRESULT, key, v)
 }

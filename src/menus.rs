@@ -477,7 +477,7 @@ unsafe fn open_current_artist() -> bool {
 // ---------------------------------------------------------------------------
 // Menus
 // ---------------------------------------------------------------------------
-// ⋯ menu: "Artist" / "Album" (the playing song's pages), "Loop" (opens to Current track / Current
+// ⋯ menu: "Artist" / "Album" (the playing song's pages), "Tags" (see tags.rs), "Loop" (opens to Current track / Current
 // playlist; picking the active one turns it off), "Sleep timer" (minutes or end of the current track, then
 // pauses; same toggle rule, its header shows the time left) and "Autoplay". Each shows the accent diamond
 // while it's on.
@@ -498,6 +498,7 @@ pub unsafe fn show_more_menu() {
     let mut items = alloc::vec![
         PopupItem::item(MORE_ARTIST, "Artist").enabled(tags),
         PopupItem::item(MORE_ALBUM, "Album").enabled(tags),
+        PopupItem::item(IDM_TAGS, "Tags").enabled(G_CUR >= 0),
         PopupItem::item(0, "Loop").kind(PI_DROPDOWN).checked(G_LOOP != LOOP_OFF),
         PopupItem::item(LOOP_TRACK, "Current track").checked(G_LOOP == LOOP_TRACK).child(),
         PopupItem::item(LOOP_LIST, "Current playlist").checked(G_LOOP == LOOP_LIST).child(),
@@ -511,7 +512,9 @@ pub unsafe fn show_more_menu() {
     items.push(PopupItem::item(MORE_SLEEP_END, "End of current track").checked(G_SLEEP_MIN == SLEEP_END_OF_TRACK).child());
     items.push(PopupItem::item(MORE_AUTOPLAY, "Autoplay").checked(G_AUTOPLAY));
     let pick = show_popup(G_MORE, items, true, POP_ABOVE);
-    if pick > MORE_SLEEP {
+    if pick == IDM_TAGS {
+        SendMessageW(G_HWND, WM_COMMAND, IDM_TAGS as usize, 0);
+    } else if pick > MORE_SLEEP {
         let m = if pick == MORE_SLEEP_END { SLEEP_END_OF_TRACK } else { pick - MORE_SLEEP };
         G_SLEEP_MIN = if m == G_SLEEP_MIN { 0 } else { m };
         KillTimer(G_HWND, IDT_SLEEP);

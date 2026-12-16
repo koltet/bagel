@@ -242,7 +242,7 @@ pub unsafe fn relayout() {
 }
 
 // Hover highlight for the owner-drawn buttons.
-unsafe extern "system" fn button_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
+pub unsafe extern "system" fn button_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, _: usize) -> LRESULT {
     if msg == WM_MOUSEMOVE && G_HOT_BUTTON != h {
         let old = G_HOT_BUTTON;
         G_HOT_BUTTON = h;
@@ -605,8 +605,7 @@ unsafe fn on_notify(nm: *mut NMHDR) -> LRESULT {
                 let current = i == current_row();
                 // only the hovered row is filled: the clicked row keeps no highlight after the pointer leaves
                 if i == G_HOT_ROW || current {   // the playing row gets a red outline
-                    if let Some(mut r) = lv_get_item_rect(G_LIST, i, LVIR_BOUNDS) {
-                        inflate(&mut r, 0, -s(2));
+                    if let Some(r) = row_box(i) {
                         let fill = if i == G_HOT_ROW { ROW_HOT } else { BG };
                         box_fill(cd.nmcd.hdc, &r, fill, if current { ACCENT } else { fill });
                     }
@@ -647,6 +646,10 @@ unsafe fn on_notify(nm: *mut NMHDR) -> LRESULT {
 }
 
 unsafe fn on_media_event(ev: u32) {
+    if RESUME_AT >= 0.0 {   // reloading after its tags were saved
+        if ev == MF_MEDIA_ENGINE_EVENT_DURATIONCHANGE { resume_at(); }
+        return;
+    }
     match ev {
         MF_MEDIA_ENGINE_EVENT_ENDED => {
             G_ERROR_STREAK = 0;   // (looping a single track never ends: the engine's own loop restarts it)
@@ -738,6 +741,7 @@ unsafe fn on_command(hwnd: HWND, wp: WPARAM, lp: LPARAM) {
         }
         IDM_RESCAN => start_scan(),
         IDM_UPDATE => check_for_updates(),
+        IDM_TAGS => crate::tags::show_tags(),
         IDC_PLAY => toggle_play(),
         IDC_PREV => play_prev(),
         IDC_NEXT => { play_relative(1); }

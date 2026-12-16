@@ -14,6 +14,7 @@ mod draw;
 mod view;
 mod player;
 mod popup;
+mod tags;
 mod menus;
 mod ui;
 
@@ -88,6 +89,10 @@ unsafe fn run(inst: HINSTANCE, show: i32) -> i32 {
     RegisterClassExW(&sc);
     sc.lpfnWndProc = Some(menus::queue_proc);
     sc.lpszClassName = w!("BagelQueue").as_ptr();
+    RegisterClassExW(&sc);
+    sc.lpfnWndProc = Some(tags::tags_proc);
+    sc.hbrBackground = G_BG_BRUSH;
+    sc.lpszClassName = w!("BagelTags").as_ptr();
     RegisterClassExW(&sc);
 
     let mut pc: WNDCLASSEXW = core::mem::zeroed();

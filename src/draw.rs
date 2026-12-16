@@ -446,11 +446,24 @@ pub unsafe fn draw_cover(dc: HDC, bx: &RECT, track: u32, big: bool, radius: i32,
 }
 
 // Row cover in the song list's icon slot.
-pub unsafe fn draw_thumb(dc: HDC, item: i32, bg: COLORREF) {
-    let Some(icon) = lv_get_item_rect(G_LIST, item, LVIR_ICON) else { return };
+unsafe fn thumb_rect(item: i32) -> Option<RECT> {
+    let icon = lv_get_item_rect(G_LIST, item, LVIR_ICON)?;
     let sz = thumb_size();
     let (x, y) = (icon.left + s(4), (icon.top + icon.bottom - sz) / 2);
-    draw_cover(dc, &rc(x, y, x + sz, y + sz), G_VIEW[item as usize], false, 0, bg);
+    Some(rc(x, y, x + sz, y + sz))
+}
+pub unsafe fn draw_thumb(dc: HDC, item: i32, bg: COLORREF) {
+    if let Some(bx) = thumb_rect(item) { draw_cover(dc, &bx, G_VIEW[item as usize], false, 0, bg); }
+}
+
+// Hover pill / playing outline of a song row: the same distance from the cover (left, top, bottom) and
+// from the length text (right).
+pub unsafe fn row_box(item: i32) -> Option<RECT> {
+    let mut r = thumb_rect(item)?;
+    let pad = s(2);   // includes the 1px outline
+    inflate(&mut r, pad, pad);
+    r.right = lv_get_item_rect(G_LIST, item, LVIR_BOUNDS)?.right - 6 + pad;   // the list ends column text 6 px (unscaled) early
+    Some(r)
 }
 
 // Library grid cell: cover with two lines of text underneath. `cell` is the hover/selection pill area

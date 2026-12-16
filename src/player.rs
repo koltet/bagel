@@ -105,7 +105,7 @@ pub unsafe fn update_position() {
         SendMessageW(G_SEEK, TBM_SETPOS, 1, 0);
         return;
     }
-    if G_DRAGGING { return }   // the readout follows the thumb being dragged (WM_HSCROLL)
+    if G_DRAGGING || RESUME_AT >= 0.0 { return }   // the readout follows the thumb being dragged (WM_HSCROLL)
     let mut cur = me_get_current_time(G_ENGINE);
     let dur = me_get_duration(G_ENGINE);
     if G_SEEK_TARGET >= 0.0 {
@@ -155,16 +155,6 @@ pub unsafe fn set_now_playing() {
     InvalidateRect(G_NOW_PLAYING, null(), 0);
     InvalidateRect(G_NP_COVER, null(), 0);
     if G_FULL_VIEW { InvalidateRect(G_HWND, &G_FULL_AREA, 0); refresh_queue_panel(); }
-    // window title: Bagel - Playing "Title" by Artist (the artist tag only; no "by" without one)
-    let artist = match if G_CUR >= 0 { meta_of(G_CUR as u32) } else { None } { Some(m) if nonempty(m.artist) => m.artist, _ => EMPTY_W.as_ptr() };
-    let mut win = WS::new();
-    if !title.is_empty() {
-        win.w(&APP_NAME[..APP_NAME.len() - 1]).a(" - Playing \"").ws(&title).a("\"");
-        if *artist != 0 { win.a(" by ").w(wslice(artist)); }
-    } else {
-        win.a("Bagel Player");   // nothing loaded
-    }
-    SetWindowTextW(G_HWND, win.ptr());
 }
 
 // Global media keys are claimed only while a track is loaded, so an idle Bagel never steals Play/Pause
@@ -223,6 +213,7 @@ pub unsafe fn playback_idle() {
 // Starts `track`; `row` is its row in G_VIEW, or -1 (a queued song that isn't in the list shown).
 pub unsafe fn start_track(track: i32, row: i32) {
     let old_row = current_row();
+    RESUME_AT = -1.0;
     G_CUR = track;
     G_CUR_ROW = row;
     G_CUR_PATH = lib().path_ws(track as u32);
@@ -240,6 +231,38 @@ pub unsafe fn start_track(track: i32, row: i32) {
     if !G_LIBRARY_MODE && row >= 0 { lv_ensure_visible(G_LIST, row); }
     set_now_playing();
     play_timers(true);
+    update_position();
+    update_play_button();
+}
+
+// The engine keeps its file open, so it can't be written to. release_file drops the file if it is the
+// loaded one (the engine closes it a moment later); resume_file loads it again, and once its length is
+// known on_media_event calls resume_at, which carries on from the same place.
+pub static mut RESUME_AT: f64 = -1.0;   // >= 0: released or reloading; the engine's other events are stale
+static mut RESUME_PLAY: bool = false;
+pub unsafe fn release_file(path: &WS) -> bool {
+    if G_ENGINE.is_null() || !G_LOADED || !ieq(G_CUR_PATH.ptr(), path.ptr()) { return false }
+    if RESUME_AT < 0.0 {
+        RESUME_PLAY = engine_playing();
+        RESUME_AT = if G_SEEK_TARGET >= 0.0 { G_SEEK_TARGET } else { me_get_current_time(G_ENGINE) };
+    }
+    me_pause(G_ENGINE);
+    me_set_source(G_ENGINE, null_mut());
+    me_load(G_ENGINE);
+    true
+}
+pub unsafe fn resume_file() {
+    let url = SysAllocString(G_CUR_PATH.ptr());
+    me_set_source(G_ENGINE, url);
+    SysFreeString(url);
+    me_load(G_ENGINE);
+}
+pub unsafe fn resume_at() {
+    let dur = me_get_duration(G_ENGINE);
+    if !(dur > 0.0 && dur < 1e7) { return }   // the old file going away
+    seek_to(RESUME_AT);
+    RESUME_AT = -1.0;
+    if RESUME_PLAY { me_play(G_ENGINE); play_timers(true); }
     update_position();
     update_play_button();
 }
