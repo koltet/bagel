@@ -1,5 +1,5 @@
-// The ⋯ menu's "Tags": a small window that shows and edits the playing song's tags (the fields Pretzel
-// sets), and the code that saves them. Windows' property system does the reading and writing.
+// "Tags" (the ⋯ menu: the playing song; a song's right-click menu: that song): a small window that shows
+// and edits a song's tags (the fields Pretzel sets), and the code that saves them. Windows' property system does the reading and writing.
 #![allow(static_mut_refs)]
 
 use crate::draw::*;
@@ -234,11 +234,11 @@ pub unsafe extern "system" fn tags_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARA
     DefWindowProcW(h, msg, wp, lp)
 }
 
-// Shows the playing song's tags until saved or closed. Playback carries on (and may move to another song)
-// meanwhile, so the window keeps the path it was opened for.
-pub unsafe fn show_tags() {
-    if WND != 0 || G_CUR_PATH.is_empty() { return }
-    PATH = G_CUR_PATH.clone();
+// Shows a song's tags until saved or closed. Playback carries on and a rescan may renumber the tracks
+// meanwhile, so the window goes by path.
+pub unsafe fn show_tags(path: WS) {
+    if WND != 0 || path.is_empty() { return }
+    PATH = path;
     let Some(tags) = read_tags(&PATH) else {
         MessageBoxW(G_HWND, w!("Couldn't read this song's tags.").as_ptr(), APP_NAME.as_ptr(), MB_ICONWARNING);
         return;

@@ -48,7 +48,7 @@ pub const IDM_SORT_DIR: i32 = 1982;      // lParam 1 = descending
 pub const IDM_KEY_LOCAL: i32 = 1983;     // Keybinds rows in the settings menu
 pub const IDM_KEY_GLOBAL: i32 = 1984;
 pub const IDM_UPDATE: i32 = 1985;        // settings menu: Check for updates
-pub const IDM_TAGS: i32 = 1986;          // the ⋯ menu's Tags
+pub const IDM_TAGS: i32 = 1986;          // Tags window; lParam = track + 1, or 0 for the playing song
 pub const IDM_PL_REMOVE: i32 = 1990;
 pub const IDM_PL_RENAME: i32 = 1991;
 pub const IDM_PL_DELETE: i32 = 1992;
@@ -75,7 +75,7 @@ pub const WM_APP_THUMB: u32 = WM_APP + 5;     // lParam = Box<ThumbResult>
 pub const WM_APP_UPDATE: u32 = WM_APP + 6;    // lParam = Box<WS> latest tag ("" = check failed)
 
 pub static APP_NAME: &[u16] = w!("Bagel");
-pub const VERSION_TAG: &str = "v1.3.0";   // keep in step with app.rc's VERSIONINFO and Cargo.toml (release tags are v<version>)
+pub const VERSION_TAG: &str = "v1.3.1";   // keep in step with app.rc's VERSIONINFO and Cargo.toml (release tags are v<version>)
 pub const SEEK_RANGE: i32 = 10000;
 
 // AMOLED palette: pure black background, near-black surfaces

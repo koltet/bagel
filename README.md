@@ -20,7 +20,7 @@ A lightweight music player for Windows. Native Win32 and Media Foundation in Rus
 - **Now playing view**: click the song's name for a big cover with the controls and the queue beside it; click the cover to open its album.
 - **Keys**: Space or K to play/pause, Left/Right to skip back/forward 5 seconds, Up/Down for volume (5% steps).
 - **Loop** (track or list), **sleep timer** and **autoplay**, which keeps playing similar songs when the list runs out.
-- **Tag editor**: **⋯ → Tags** shows the playing song's title, artist, album, album artist, year, track, disc, genre and comment, and saves your changes to the file.
+- **Tag editor**: **⋯ → Tags**, or right-clicking a song, shows its title, artist, album, album artist, year, track, disc, genre and comment, and saves your changes to the file.
 - **Media keys**, a dark UI, and per-monitor DPI scaling.
 
 Formats: mp3, flac, wav, m4a, aac, wma, aif/aiff, ogg, opus, mp2 and ac3 (whatever Windows can decode; ogg and opus may need Microsoft's free Web Media Extensions).

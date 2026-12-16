@@ -686,18 +686,18 @@ pub unsafe fn open_grid_item(view_index: i32, by_key: bool) {
     else { open_detail(if G_LIB_TAB == TAB_ALBUMS { OPEN_ALBUM } else if G_LIB_TAB == TAB_ARTISTS { OPEN_ARTIST } else { OPEN_PLAYLIST }, v as i32); }
 }
 
-// Right-click on a song row: queue it, add it to a playlist (or a new one); inside a playlist, also remove it.
+// Right-click on a song row: queue it, edit its tags, add it to a playlist (or a new one); inside a playlist, also remove it.
 pub unsafe fn show_song_menu(row: i32) {
     if row < 0 || row as usize >= G_VIEW.len() { return }
     G_CTX_TRACK = G_VIEW[row as usize] as i32;
     G_CTX_ENTRY = if G_OPEN_KIND == OPEN_PLAYLIST { G_VIEW_ENTRY[row as usize] } else { -1 };
-    let mut items = alloc::vec![PopupItem::item(IDM_QUEUE_ADD, "Add to queue")];
+    let mut items = alloc::vec![PopupItem::item(IDM_QUEUE_ADD, "Add to queue"), PopupItem::item(IDM_TAGS, "Tags")];
     if G_CTX_ENTRY >= 0 { items.push(PopupItem::item(IDM_PL_REMOVE, "Remove from playlist")); }
     items.push(PopupItem::header("Add to playlist"));
     for (p, pl) in G_PLAYLISTS.iter().enumerate() { items.push(PopupItem::new(IDM_ADDTO_BASE + p as i32, pl.name.clone())); }
     items.push(PopupItem::item(IDM_ADDTO_NEW, "New playlist…"));
     let id = show_popup(G_LIST, items, false, POP_AT_CURSOR);
-    if id != 0 { SendMessageW(G_HWND, WM_COMMAND, id as usize, 0); }
+    if id != 0 { SendMessageW(G_HWND, WM_COMMAND, id as usize, if id == IDM_TAGS { G_CTX_TRACK as isize + 1 } else { 0 }); }
 }
 
 // Right-click on a grid tile: play or shuffle it (opens it); playlists can also be renamed or deleted

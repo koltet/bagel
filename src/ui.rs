@@ -741,7 +741,10 @@ unsafe fn on_command(hwnd: HWND, wp: WPARAM, lp: LPARAM) {
         }
         IDM_RESCAN => start_scan(),
         IDM_UPDATE => check_for_updates(),
-        IDM_TAGS => crate::tags::show_tags(),
+        IDM_TAGS => {
+            if lp == 0 { crate::tags::show_tags(G_CUR_PATH.clone()); }
+            else if lp > 0 && lp as usize <= ntracks() { crate::tags::show_tags(lib().path_ws(lp as u32 - 1)); }
+        }
         IDC_PLAY => toggle_play(),
         IDC_PREV => play_prev(),
         IDC_NEXT => { play_relative(1); }
