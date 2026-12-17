@@ -211,12 +211,22 @@ pub unsafe fn playback_idle() {
 // Playing tracks
 // ---------------------------------------------------------------------------
 // Starts `track`; `row` is its row in G_VIEW, or -1 (a queued song that isn't in the list shown).
-pub unsafe fn start_track(track: i32, row: i32) {
+pub unsafe fn start_track(track: i32, row: i32) { start_file(track, row, lib().path_ws(track as u32)) }
+
+// Plays a file opened from Explorer ("Open with"): the library's track if it has it, else the file alone.
+pub unsafe fn play_path(p: &WS) {
+    if G_ENGINE.is_null() || p.is_empty() { return }
+    let t = find_track(p.ptr());
+    if t >= 0 { start_track(t, view_pos_of(t)) } else { start_file(-1, -1, p.clone()) }
+}
+
+// `track` is -1 for a file outside the library (a scan that finds it later sets G_CUR).
+unsafe fn start_file(track: i32, row: i32, path: WS) {
     let old_row = current_row();
     RESUME_AT = -1.0;
     G_CUR = track;
     G_CUR_ROW = row;
-    G_CUR_PATH = lib().path_ws(track as u32);
+    G_CUR_PATH = path;
     G_SEEK_TARGET = -1.0;
     G_RECENT.push(G_CUR_PATH.clone());
     if G_RECENT.len() > 50 { G_RECENT.remove(0); }
@@ -517,6 +527,37 @@ pub unsafe fn read_utf8_lines(path: &WS) -> Vec<WS> {
         i = e + 1;
     }
     lines
+}
+
+// Lists Bagel under "Open with" for the audio types it scans (per user, no admin): a ProgID whose command
+// is this exe, named in each extension's OpenWithProgids. Rewritten only when the command differs (first
+// run, or the exe moved), so Explorer is told about it once.
+const PROGID_CMD: &str = "Software\\Classes\\Bagel.Audio\\shell\\open\\command";
+unsafe fn reg_set(key: &WS, name: *const u16, val: &WS) {
+    SHSetValueW(HKEY_CURRENT_USER, key.ptr(), name, REG_SZ, val.ptr() as *const c_void, (val.len() as u32 + 1) * 2);
+}
+pub unsafe fn register_open_with() {
+    let exe = crate::menus::exe_path();
+    if exe.is_empty() { return }
+    let mut cmd = WS::from_str("\"");
+    cmd.ws(&exe).a("\" \"%1\"");
+    let key = WS::from_str(PROGID_CMD);
+    let mut cur = [0u16; 300];
+    let mut cb = (cur.len() * 2) as u32;
+    let mut ty = 0u32;
+    if SHGetValueW(HKEY_CURRENT_USER, key.ptr(), null(), &mut ty, cur.as_mut_ptr() as *mut c_void, &mut cb) == 0
+        && ieq(cur.as_ptr(), cmd.ptr()) { return }
+    reg_set(&WS::from_str("Software\\Classes\\Bagel.Audio"), null(), &WS::from_str("Audio file"));
+    let mut icon = exe.clone();
+    icon.a(",0");
+    reg_set(&WS::from_str("Software\\Classes\\Bagel.Audio\\DefaultIcon"), null(), &icon);
+    for x in EXTS {
+        let mut k = WS::from_str("Software\\Classes\\.");
+        k.a(x).a("\\OpenWithProgids");
+        reg_set(&k, w!("Bagel.Audio").as_ptr(), &WS::new());
+    }
+    reg_set(&key, null(), &cmd);   // last: it marks the rest as done
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, null(), null());
 }
 
 pub unsafe fn save_settings() {

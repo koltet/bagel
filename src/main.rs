@@ -35,16 +35,38 @@ static ALLOC: CrtAlloc = CrtAlloc;
 mod selftest;
 
 #[no_mangle]
-pub unsafe extern "system" fn wWinMain(inst: HINSTANCE, _: HINSTANCE, _: *const u16, show: i32) -> i32 {
+pub unsafe extern "system" fn wWinMain(inst: HINSTANCE, _: HINSTANCE, cmd: *const u16, show: i32) -> i32 {
     G_LIB = Box::into_raw(Box::new(Library::new()));
     #[cfg(feature = "selftest")]
-    { let _ = (inst, show); return selftest::self_test() }
+    { let _ = (inst, show, cmd); return selftest::self_test() }
     #[cfg(not(feature = "selftest"))]
-    run(inst, show)
+    run(inst, show, arg_path(cmd))
+}
+
+// The file Explorer passes ("Open with": `"bagel.exe" "%1"`), without quotes; empty if none.
+unsafe fn arg_path(cmd: *const u16) -> WS {
+    let all = WS::from_ptr(cmd);
+    let mut s = all.s();
+    let blank = |c: &u16| *c == b' ' as u16 || *c == b'\t' as u16;
+    while s.first().is_some_and(blank) { s = &s[1..]; }
+    if s.first() == Some(&(b'"' as u16)) {
+        s = &s[1..];
+        if let Some(e) = s.iter().position(|&c| c == b'"' as u16) { s = &s[..e]; }
+    }
+    while s.last().is_some_and(blank) { s = &s[..s.len() - 1]; }
+    WS::from_wide(s)
 }
 
 #[allow(dead_code)]
-unsafe fn run(inst: HINSTANCE, show: i32) -> i32 {
+unsafe fn run(inst: HINSTANCE, show: i32, open: WS) -> i32 {
+    if !open.is_empty() {   // already running: hand the file to that window instead
+        let other = FindWindowW(w!("BagelMain").as_ptr(), null());
+        if other != 0 {
+            let cds = COPYDATASTRUCT { dwData: COPY_OPEN, cbData: (open.len() * 2) as u32, lpData: open.ptr() as *const c_void };
+            SendMessageW(other, WM_COPYDATA, 0, &cds as *const COPYDATASTRUCT as LPARAM);
+            return 0;
+        }
+    }
     G_RAND_STATE = GetTickCount64() as u32 | 1;
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if !succeeded(CoInitializeEx(null_mut(), COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE)) { return 1 }
@@ -139,6 +161,8 @@ unsafe fn run(inst: HINSTANCE, show: i32) -> i32 {
     SetFocus(G_LIST);
     UpdateWindow(hwnd);
     view::update_status();
+    register_open_with();
+    play_path(&open);
     if !G_FOLDERS.is_empty() { start_scan(); }
 
     let mut msg: MSG = core::mem::zeroed();

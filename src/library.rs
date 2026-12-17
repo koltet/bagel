@@ -110,8 +110,8 @@ pub unsafe fn meta_or_empty(i: u32) -> &'static Meta {
 }
 unsafe impl Sync for Meta {}
 
+pub const EXTS: [&str; 12] = ["mp3", "flac", "wav", "m4a", "aac", "wma", "aif", "aiff", "ogg", "opus", "mp2", "ac3"];
 fn is_audio_ext(e: &[u16]) -> bool {   // the extension after the '.', compared case-insensitively
-    const EXTS: [&str; 12] = ["mp3", "flac", "wav", "m4a", "aac", "wma", "aif", "aiff", "ogg", "opus", "mp2", "ac3"];
     if e.len() < 2 || e.len() > 4 { return false }
     'next: for x in EXTS {
         if x.len() != e.len() { continue }

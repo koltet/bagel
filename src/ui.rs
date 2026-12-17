@@ -978,6 +978,14 @@ pub unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPA
             }
         }
         WM_APP_MEDIA => { on_media_event(wp as u32); return 0 }
+        WM_COPYDATA => {   // another bagel.exe started by "Open with" passes its file here
+            let cds = &*(lp as *const COPYDATASTRUCT);
+            if cds.dwData != COPY_OPEN || cds.lpData.is_null() { return 0 }
+            let p = WS::from_wide(core::slice::from_raw_parts(cds.lpData as *const u16, cds.cbData as usize / 2));
+            if IsIconic(hwnd) != 0 { ShowWindow(hwnd, SW_RESTORE); }
+            play_path(&p);
+            return 1;
+        }
         WM_APP_SCANPROG => {
             if wp as i32 == SCAN_GEN.load(Ordering::SeqCst) {
                 let mut b = WS::from_str("Scanning… ");

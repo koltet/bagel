@@ -221,6 +221,14 @@ pub const WM_CAPTURECHANGED: u32 = 0x0215;
 pub const WM_MOUSELEAVE: u32 = 0x02A3;
 pub const WM_DPICHANGED: u32 = 0x02E0;
 pub const WM_HOTKEY: u32 = 0x0312;
+pub const WM_COPYDATA: u32 = 0x004A;
+pub const COPY_OPEN: usize = 0x4261_6731;   // our WM_COPYDATA tag: a file path to play
+#[repr(C)]
+pub struct COPYDATASTRUCT { pub dwData: usize, pub cbData: u32, pub lpData: *const c_void }
+pub const HKEY_CURRENT_USER: isize = 0x8000_0001u32 as i32 as isize;
+pub const REG_SZ: u32 = 1;
+pub const SHCNE_ASSOCCHANGED: i32 = 0x0800_0000;
+pub const SHCNF_IDLIST: u32 = 0;
 pub const WM_APPCOMMAND: u32 = 0x0319;
 pub const WM_USER: u32 = 0x0400;
 pub const WM_APP: u32 = 0x8000;
@@ -261,6 +269,7 @@ pub const IDYES: i32 = 6;
 pub const SW_HIDE: i32 = 0;
 pub const SW_SHOW: i32 = 5;
 pub const SW_SHOWNA: i32 = 8;
+pub const SW_RESTORE: i32 = 9;
 pub const SWP_NOSIZE: u32 = 0x1;
 pub const SWP_NOZORDER: u32 = 0x4;
 pub const SWP_NOACTIVATE: u32 = 0x10;
@@ -575,6 +584,7 @@ extern "system" {
     pub fn IsWindow(h: HWND) -> BOOL;
     pub fn IsWindowVisible(h: HWND) -> BOOL;
     pub fn IsIconic(h: HWND) -> BOOL;
+    pub fn FindWindowW(class: *const u16, title: *const u16) -> HWND;
     pub fn SetTimer(h: HWND, id: usize, ms: u32, f: *mut c_void) -> usize;
     pub fn KillTimer(h: HWND, id: usize) -> BOOL;
     pub fn SetWindowTextW(h: HWND, s: *const u16) -> BOOL;
@@ -664,6 +674,7 @@ extern "system" {
 extern "system" {
     pub fn SHGetPropertyStoreFromParsingName(path: *const u16, bc: *mut c_void, flags: u32, riid: *const GUID, out: *mut *mut c_void) -> HRESULT;
     pub fn SHCreateItemFromParsingName(path: *const u16, bc: *mut c_void, riid: *const GUID, out: *mut *mut c_void) -> HRESULT;
+    pub fn SHChangeNotify(ev: i32, flags: u32, a: *const c_void, b: *const c_void);
     pub fn SHGetKnownFolderPath(id: *const GUID, flags: u32, token: HANDLE, out: *mut *mut u16) -> HRESULT;
 }
 
@@ -672,6 +683,8 @@ extern "system" {
     pub fn StrCmpLogicalW(a: *const u16, b: *const u16) -> i32;
     pub fn StrStrIW(s: *const u16, find: *const u16) -> *const u16;
     pub fn PathFindFileNameW(p: *const u16) -> *const u16;
+    pub fn SHSetValueW(key: isize, sub: *const u16, name: *const u16, ty: u32, data: *const c_void, cb: u32) -> i32;
+    pub fn SHGetValueW(key: isize, sub: *const u16, name: *const u16, ty: *mut u32, data: *mut c_void, cb: *mut u32) -> i32;
 }
 
 #[link(name = "ole32")]
