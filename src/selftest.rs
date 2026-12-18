@@ -67,7 +67,7 @@ pub unsafe fn self_test() -> i32 {
     let edit = CreateWindowExW(0, w!("EDIT").as_ptr(), w!("").as_ptr(), 0, 0, 0, 100, 20, 0, 0, GetModuleHandleW(core::ptr::null()), null_mut());
     check(edit != 0);
     for (text, a, b, left) in [("daft punk", 9, 9, "daft "), ("daft punk  ", 11, 11, "daft "), ("daft punk", 7, 7, "daft nk"), ("daft", 0, 0, "daft"),
-                               ("", 0, 0, ""), ("don't", 5, 5, ""), ("a.b", 3, 3, "a."), ("a (x)", 5, 5, "a (x"), ("sigur rós", 9, 9, "sigur "), ("daft punk", 1, 7, "dnk")] {
+                               ("", 0, 0, ""), ("don't", 5, 5, ""), ("x a.b-c", 7, 7, "x "), ("a (x)", 5, 5, "a "), ("sigur rós", 9, 9, "sigur "), ("daft punk", 1, 7, "dnk")] {
         SetWindowTextW(edit, ws(text).ptr());
         SendMessageW(edit, EM_SETSEL, a, b);
         crate::ui::delete_word(edit);

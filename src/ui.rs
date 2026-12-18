@@ -646,13 +646,10 @@ unsafe fn on_notify(nm: *mut NMHDR) -> LRESULT {
 }
 
 // Ctrl+Backspace in a text box (an edit control would type U+007F, a box): deletes the selection, or the
-// word before the caret with the spaces after it; a run of punctuation counts as a word.
+// word before the caret with the spaces after it. A word is anything between spaces, punctuation included.
 pub fn word_start(t: &[u16], mut i: usize) -> usize {
-    let word = |c: u16| c >= 0x80 || c == b'_' as u16 || c == b'\'' as u16 || (c as u8).is_ascii_alphanumeric();
     while i > 0 && t[i - 1] == b' ' as u16 { i -= 1; }
-    if i == 0 { return 0 }
-    let kind = word(t[i - 1]);
-    while i > 0 && t[i - 1] != b' ' as u16 && word(t[i - 1]) == kind { i -= 1; }
+    while i > 0 && t[i - 1] != b' ' as u16 { i -= 1; }
     i
 }
 pub unsafe fn delete_word(edit: HWND) {
