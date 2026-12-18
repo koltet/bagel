@@ -600,7 +600,6 @@ pub unsafe fn show_settings_menu() {
     g.ws(&key_name(G_KEY_GLOBAL));
     items.push(PopupItem::new(IDM_KEY_GLOBAL, g).child());
     items.push(PopupItem::item(IDM_UPDATE, if G_UPDATING { "Checking for updates…" } else { "Check for updates" }).enabled(!G_UPDATING));
-    items.push(PopupItem::header("by koltet"));   // never highlighted, no separator above it
     let id = show_popup(G_SETTINGS, items, false, POP_BELOW);
     if id == IDM_KEY_LOCAL || id == IDM_KEY_GLOBAL {
         let global = id == IDM_KEY_GLOBAL;
