@@ -589,8 +589,7 @@ pub unsafe fn show_settings_menu() {
         PopupItem::item(IDC_ADD, "Add folders…"),
         PopupItem::item(IDM_RESCAN, "Rescan library").enabled(!G_FOLDERS.is_empty()),
     ];
-    if !G_FOLDERS.is_empty() {   // the old submenu, inline: one line per folder
-        items.push(PopupItem::header("Remove folder"));
+    if !G_FOLDERS.is_empty() {   // one line per folder; clicking one asks to remove it
         for (i, f) in G_FOLDERS.iter().enumerate() { items.push(PopupItem::new(IDM_REMOVE_BASE + i as i32, f.clone())); }
     }
     items.push(PopupItem::item(0, "Keybinds").kind(PI_DROPDOWN));
