@@ -479,12 +479,13 @@ unsafe fn open_current_artist() -> bool {
 // ---------------------------------------------------------------------------
 // ⋯ menu: "Artist" / "Album" (the playing song's pages), "Tags" (see tags.rs), "Loop" (opens to Current track / Current
 // playlist; picking the active one turns it off), "Sleep timer" (minutes or end of the current track, then
-// pauses; same toggle rule, its header shows the time left) and "Autoplay". Each shows the accent diamond
+// pauses; same toggle rule, its header shows the time left), "Autoplay" and "Keep PC awake" (while a song plays). Each shows the accent diamond
 // while it's on.
 pub unsafe fn show_more_menu() {
     const MORE_AUTOPLAY: i32 = 10;
     const MORE_ARTIST: i32 = 11;
     const MORE_ALBUM: i32 = 12;
+    const MORE_AWAKE: i32 = 13;
     const MORE_SLEEP: i32 = 20;
     const MORE_SLEEP_END: i32 = 99;
     let mut sleep_label = WS::from_str("Sleep timer");
@@ -511,6 +512,7 @@ pub unsafe fn show_more_menu() {
     }
     items.push(PopupItem::item(MORE_SLEEP_END, "End of current track").checked(G_SLEEP_MIN == SLEEP_END_OF_TRACK).child());
     items.push(PopupItem::item(MORE_AUTOPLAY, "Autoplay").checked(G_AUTOPLAY));
+    items.push(PopupItem::item(MORE_AWAKE, "Keep PC awake").checked(G_KEEP_AWAKE));
     let pick = show_popup(G_MORE, items, true, POP_ABOVE);
     if pick == IDM_TAGS {
         SendMessageW(G_HWND, WM_COMMAND, IDM_TAGS as usize, 0);
@@ -531,6 +533,10 @@ pub unsafe fn show_more_menu() {
         G_AUTOPLAY = !G_AUTOPLAY;
         G_AUTO_ACTIVE = false;
         G_AUTO.clear();
+        save_settings();
+    } else if pick == MORE_AWAKE {
+        G_KEEP_AWAKE = !G_KEEP_AWAKE;
+        apply_keep_awake(engine_playing());
         save_settings();
     } else if pick != 0 {
         G_LOOP = if pick == G_LOOP { LOOP_OFF } else { pick };

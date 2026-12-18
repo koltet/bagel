@@ -20,6 +20,7 @@ A lightweight music player for Windows. Native Win32 and Media Foundation in Rus
 - **Now playing view**: click the song's name for a big cover with the controls and the queue beside it; click the cover to open its album.
 - **Keys**: Space or K to play/pause, Left/Right to skip back/forward 5 seconds, Up/Down for volume (5% steps).
 - **Loop** (track or list), **sleep timer** and **autoplay**, which keeps playing similar songs when the list runs out.
+- **Keep PC awake** (⋯ menu): the PC and its screen don't go to sleep while a song is playing.
 - **Tag editor**: **⋯ → Tags**, or right-clicking a song, shows its title, artist, album, album artist, year, track, disc, genre and comment, and saves your changes to the file.
 - **Media keys**, a dark UI, and per-monitor DPI scaling.
 

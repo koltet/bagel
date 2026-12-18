@@ -525,6 +525,9 @@ pub const FILL_MODE_ALTERNATE: i32 = 0;
 #[inline] pub fn succeeded(hr: HRESULT) -> bool { hr >= 0 }
 
 // ---- functions ----
+pub const ES_SYSTEM_REQUIRED: u32 = 1;
+pub const ES_DISPLAY_REQUIRED: u32 = 2;
+pub const ES_CONTINUOUS: u32 = 0x8000_0000;
 #[link(name = "kernel32")]
 extern "system" {
     pub fn CreateThread(attr: *mut c_void, stack: usize, start: THREADPROC, param: *mut c_void, flags: u32, id: *mut u32) -> HANDLE;
@@ -536,6 +539,7 @@ extern "system" {
     pub fn AcquireSRWLockExclusive(l: *mut SRWLOCK);
     pub fn ReleaseSRWLockExclusive(l: *mut SRWLOCK);
     pub fn GetTickCount64() -> u64;
+    pub fn SetThreadExecutionState(flags: u32) -> u32;
     pub fn Sleep(ms: u32);
     pub fn FindFirstFileExW(name: *const u16, level: i32, data: *mut WIN32_FIND_DATAW, op: i32, filter: *mut c_void, flags: u32) -> HANDLE;
     pub fn FindNextFileW(h: HANDLE, data: *mut WIN32_FIND_DATAW) -> BOOL;

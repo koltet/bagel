@@ -89,6 +89,14 @@ pub unsafe fn show_time(cur: f64, dur: f64) {   // "position / length" readout
 
 pub unsafe fn update_play_button() {
     SetWindowTextW(G_PLAY, if engine_playing() { w!("\u{E769}").as_ptr() } else { w!("\u{E768}").as_ptr() });   // MDL2 Pause / Play
+    apply_keep_awake(engine_playing());
+}
+
+// "Keep PC awake": holds off idle sleep while playing. The screen has to stay on too: laptops with Modern
+// Standby go to sleep when it turns off, and on battery they drop a system-only request after a few minutes.
+// The request belongs to the calling thread (always the UI thread) and ends with it.
+pub unsafe fn apply_keep_awake(playing: bool) {
+    SetThreadExecutionState(if playing && G_KEEP_AWAKE { ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED } else { ES_CONTINUOUS });
 }
 
 // Seeks are asynchronous: until the engine has landed near the target (or 1.5 s pass), the readout and
@@ -205,6 +213,7 @@ pub unsafe fn playback_idle() {
     set_media_keys(false);
     update_position();
     update_play_button();
+    apply_keep_awake(false);   // (a track that ran out may not count as paused)
 }
 
 // ---------------------------------------------------------------------------
@@ -567,6 +576,7 @@ pub unsafe fn save_settings() {
     s.a("gridsort=");
     for t in 0..3 { s.n((G_GRID_SORT[t] * 2 + G_GRID_REV[t] as i32) as i64).a(if t < 2 { "," } else { "\n" }); }
     s.a("autoplay=").a(if G_AUTOPLAY { "1" } else { "0" }).a("\n");
+    s.a("awake=").a(if G_KEEP_AWAKE { "1" } else { "0" }).a("\n");
     s.a("key=").n(G_KEY_LOCAL as i64).a("\nglobalkey=").n(G_KEY_GLOBAL as i64).a("\n");
     for f in G_FOLDERS.iter() { s.a("folder=").ws(f).a("\n"); }
     write_utf8_file(&G_SETTINGS_PATH, s.s());
@@ -594,6 +604,7 @@ pub unsafe fn load_settings() {
         else if line.starts_with("key=") { G_KEY_LOCAL = clampi(wtoi(after("key=")), 0, 254) as u32; }
         else if line.starts_with("globalkey=") { G_KEY_GLOBAL = clampi(wtoi(after("globalkey=")), 0, 254) as u32; }
         else if line.starts_with("autoplay=") { G_AUTOPLAY = wtoi(after("autoplay=")) != 0; }
+        else if line.starts_with("awake=") { G_KEEP_AWAKE = wtoi(after("awake=")) != 0; }
         else if line.starts_with("folder=") && l.len() > 7 { G_FOLDERS.push(WS::from_wide(after("folder="))); }
     }
 }

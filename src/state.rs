@@ -163,6 +163,7 @@ pub static mut G_LOOP: i32 = LOOP_OFF;
 pub static mut G_KEY_LOCAL: u32 = b'K' as u32;      // play/pause while Bagel is focused (virtual key, 0 = none; saved)
 pub static mut G_KEY_GLOBAL: u32 = VK_F9;           // play/pause from anywhere, via RegisterHotKey (saved)
 pub static mut G_AUTOPLAY: bool = false;            // keep playing similar songs once the list runs out (saved)
+pub static mut G_KEEP_AWAKE: bool = false;          // no sleep or screen-off while a song plays (saved)
 pub static mut G_SLEEP_MIN: i32 = 0;                // sleep timer: minutes, SLEEP_END_OF_TRACK, or 0 = off (not saved)
 pub static mut G_SLEEP_AT: u64 = 0;                 // when it pauses (GetTickCount64), for a minutes timer
 pub static mut G_GRID_VIEW: Vec<u32> = Vec::new();  // indices into albums / artists / playlists after the search filter
