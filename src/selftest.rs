@@ -63,6 +63,20 @@ pub unsafe fn self_test() -> i32 {
     check(t == ws("1:02:05|1:05|0:00"));
     check(wtoi(&ws("42,7").s()) == 42 && wtoi(&ws("-3").s()) == -3 && wtoi(&ws("x").s()) == 0);
 
+    // Ctrl+Backspace on a real (hidden) edit control: text, selection -> what is left
+    let edit = CreateWindowExW(0, w!("EDIT").as_ptr(), w!("").as_ptr(), 0, 0, 0, 100, 20, 0, 0, GetModuleHandleW(core::ptr::null()), null_mut());
+    check(edit != 0);
+    for (text, a, b, left) in [("daft punk", 9, 9, "daft "), ("daft punk  ", 11, 11, "daft "), ("daft punk", 7, 7, "daft nk"), ("daft", 0, 0, "daft"),
+                               ("", 0, 0, ""), ("don't", 5, 5, ""), ("a.b", 3, 3, "a."), ("a (x)", 5, 5, "a (x"), ("sigur rós", 9, 9, "sigur "), ("daft punk", 1, 7, "dnk")] {
+        SetWindowTextW(edit, ws(text).ptr());
+        SendMessageW(edit, EM_SETSEL, a, b);
+        crate::ui::delete_word(edit);
+        let mut got = [0u16; 64];
+        let n = GetWindowTextW(edit, got.as_mut_ptr(), 64).max(0) as usize;
+        check(WS::from_wide(&got[..n]) == ws(left));
+    }
+    DestroyWindow(edit);
+
     let mut rnd: u32 = 7;
     let mut next = || { rnd = rnd.wrapping_mul(1103515245).wrapping_add(12345); rnd };
     // sort_ids: sorted and stable, at every length around the insertion-sort cutoff and well past it

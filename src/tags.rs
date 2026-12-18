@@ -8,7 +8,7 @@ use crate::menus::set_lib_tab;
 use crate::player::*;
 use crate::state::*;
 use crate::sys::*;
-use crate::ui::button_proc;
+use crate::ui::{button_proc, delete_word};
 use crate::util::*;
 use crate::view::rebuild_view;
 use alloc::vec::Vec;
@@ -289,6 +289,10 @@ pub unsafe fn show_tags(path: WS) {
     let mut msg: MSG = core::mem::zeroed();
     while IsWindow(h) != 0 {
         if GetMessageW(&mut msg, 0, 0, 0) <= 0 { PostQuitMessage(msg.wParam as i32); break }
+        if msg.message == WM_KEYDOWN && msg.wParam as u32 == VK_BACK && GetKeyState(VK_CONTROL as i32) < 0 && EDITS.contains(&msg.hwnd) {
+            delete_word(msg.hwnd);
+            continue;
+        }
         if IsDialogMessageW(h, &mut msg) != 0 { continue }
         TranslateMessage(&msg);
         DispatchMessageW(&msg);

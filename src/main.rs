@@ -172,6 +172,7 @@ unsafe fn run(inst: HINSTANCE, show: i32, open: WS) -> i32 {
             let ctrl = GetKeyState(VK_CONTROL as i32) < 0;
             let typing = focus == G_SEARCH || focus == G_RENAME_EDIT;
             let k = msg.wParam as u32;
+            if ctrl && k == VK_BACK && (msg.hwnd == G_SEARCH || msg.hwnd == G_RENAME_EDIT) { ui::delete_word(msg.hwnd); continue }
             if k == VK_SPACE && !typing && !ctrl { toggle_play(); continue }
             if G_KEY_LOCAL != 0 && k == G_KEY_LOCAL && !typing && !ctrl { toggle_play(); continue }
             if ctrl && k == b'F' as u32 {   // leaves the full view: the search box is hidden there

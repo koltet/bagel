@@ -645,6 +645,29 @@ unsafe fn on_notify(nm: *mut NMHDR) -> LRESULT {
     }
 }
 
+// Ctrl+Backspace in a text box (an edit control would type U+007F, a box): deletes the selection, or the
+// word before the caret with the spaces after it; a run of punctuation counts as a word.
+pub fn word_start(t: &[u16], mut i: usize) -> usize {
+    let word = |c: u16| c >= 0x80 || c == b'_' as u16 || c == b'\'' as u16 || (c as u8).is_ascii_alphanumeric();
+    while i > 0 && t[i - 1] == b' ' as u16 { i -= 1; }
+    if i == 0 { return 0 }
+    let kind = word(t[i - 1]);
+    while i > 0 && t[i - 1] != b' ' as u16 && word(t[i - 1]) == kind { i -= 1; }
+    i
+}
+pub unsafe fn delete_word(edit: HWND) {
+    let (mut a, mut b) = (0u32, 0u32);
+    SendMessageW(edit, EM_GETSEL, &mut a as *mut u32 as usize, &mut b as *mut u32 as isize);
+    if a == b {
+        let mut buf = alloc::vec![0u16; GetWindowTextLengthW(edit).max(0) as usize + 1];
+        let n = GetWindowTextW(edit, buf.as_mut_ptr(), buf.len() as i32).max(0) as usize;
+        a = word_start(&buf[..n], (b as usize).min(n)) as u32;
+        if a == b { return }
+        SendMessageW(edit, EM_SETSEL, a as usize, b as isize);
+    }
+    SendMessageW(edit, EM_REPLACESEL, 1, w!("").as_ptr() as isize);   // 1: can be undone
+}
+
 unsafe fn on_media_event(ev: u32) {
     if RESUME_AT >= 0.0 {   // reloading after its tags were saved
         if ev == MF_MEDIA_ENGINE_EVENT_DURATIONCHANGE { resume_at(); }
